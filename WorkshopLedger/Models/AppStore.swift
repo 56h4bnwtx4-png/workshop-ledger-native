@@ -43,6 +43,7 @@ final class AppStore: ObservableObject {
     @Published private(set) var customerReceipts: [CustomerReceipt] = []
     @Published private(set) var employeePayments: [EmployeePayment] = []
     @Published private(set) var drafts: [DraftSummary] = []
+    @Published private(set) var dataRevision = 0
     @Published var lastError: String?
 
     @Published private(set) var cloudState: CloudSyncState = .localOnly
@@ -162,6 +163,7 @@ final class AppStore: ObservableObject {
             customerReceipts = try database.loadCustomerReceipts()
             employeePayments = try database.loadEmployeePayments()
             drafts = try database.loadDraftSummaries()
+            markDataChanged()
         } catch {
             lastError = error.localizedDescription
         }
@@ -200,6 +202,7 @@ final class AppStore: ObservableObject {
                     if draftRows.matchesBillItems(existing.items) {
                         try database.deleteDraft(date: date)
                         drafts = try database.loadDraftSummaries()
+                        markDataChanged()
                     } else {
                         return (draftRows, .draft)
                     }
@@ -236,6 +239,7 @@ final class AppStore: ObservableObject {
         do {
             try database.saveDraft(date: date, rows: rows)
             drafts = try database.loadDraftSummaries()
+            markDataChanged()
         } catch {
             lastError = error.localizedDescription
         }
@@ -247,6 +251,7 @@ final class AppStore: ObservableObject {
         do {
             try database.deleteDraft(date: date)
             drafts = try database.loadDraftSummaries()
+            markDataChanged()
         } catch {
             lastError = error.localizedDescription
         }
@@ -266,6 +271,7 @@ final class AppStore: ObservableObject {
         customerReceipts = try database.loadCustomerReceipts()
         employeePayments = try database.loadEmployeePayments()
         drafts = try database.loadDraftSummaries()
+        markDataChanged()
         markCloudDirty(billDate: date)
         return bill
     }
@@ -278,6 +284,7 @@ final class AppStore: ObservableObject {
         try database.deleteBill(date: date)
         bills = try database.loadBills()
         drafts = try database.loadDraftSummaries()
+        markDataChanged()
         markCloudDirty(billDate: date)
     }
     func addCustomer(
@@ -293,6 +300,7 @@ final class AppStore: ObservableObject {
             settlementMode: settlementMode
         )
         customers = try database.loadCustomers()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -316,6 +324,7 @@ final class AppStore: ObservableObject {
         bills = try database.loadBills()
         settlementBatches = try database.loadSettlementBatches()
         customerReceipts = try database.loadCustomerReceipts()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -361,6 +370,7 @@ final class AppStore: ObservableObject {
         )
         bills = try database.loadBills()
         settlementBatches = try database.loadSettlementBatches()
+        markDataChanged()
         markCloudDirty()
         return batch
     }
@@ -371,6 +381,7 @@ final class AppStore: ObservableObject {
         try database.revokeSettlementBatch(id: batch.id)
         bills = try database.loadBills()
         settlementBatches = try database.loadSettlementBatches()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -379,6 +390,7 @@ final class AppStore: ObservableObject {
         guard let database else { throw DatabaseError.openFailed("数据库未打开") }
         try database.deleteCustomer(id: customer.id)
         customers = try database.loadCustomers()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -387,6 +399,7 @@ final class AppStore: ObservableObject {
         guard let database else { throw DatabaseError.openFailed("数据库未打开") }
         _ = try database.addEmployee(name: name, wageMilliYuan: wageMilliYuan)
         employees = try database.loadEmployees()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -403,6 +416,7 @@ final class AppStore: ObservableObject {
         employees = try database.loadEmployees()
         bills = try database.loadBills()
         employeePayments = try database.loadEmployeePayments()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -411,6 +425,7 @@ final class AppStore: ObservableObject {
         guard let database else { throw DatabaseError.openFailed("数据库未打开") }
         try database.deleteEmployee(id: employee.id)
         employees = try database.loadEmployees()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -430,6 +445,7 @@ final class AppStore: ObservableObject {
             note: note
         )
         customerReceipts = try database.loadCustomerReceipts()
+        markDataChanged()
         markCloudDirty()
         return receipt
     }
@@ -439,6 +455,7 @@ final class AppStore: ObservableObject {
         guard let database else { throw DatabaseError.openFailed("数据库未打开") }
         try database.revokeCustomerReceipt(id: receipt.id)
         customerReceipts = try database.loadCustomerReceipts()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -458,6 +475,7 @@ final class AppStore: ObservableObject {
             note: note
         )
         employeePayments = try database.loadEmployeePayments()
+        markDataChanged()
         markCloudDirty()
         return payment
     }
@@ -467,6 +485,7 @@ final class AppStore: ObservableObject {
         guard let database else { throw DatabaseError.openFailed("数据库未打开") }
         try database.revokeEmployeePayment(id: payment.id)
         employeePayments = try database.loadEmployeePayments()
+        markDataChanged()
         markCloudDirty()
     }
 
@@ -1294,6 +1313,7 @@ extension AppStore {
         employees = []
         bills = []
         drafts = []
+        markDataChanged()
         defaults.removeObject(forKey: snapshotNameKey)
         defaults.removeObject(forKey: revisionKey)
         defaults.removeObject(forKey: lastSyncKey)
@@ -1451,7 +1471,12 @@ extension AppStore {
         customerReceipts = try database.loadCustomerReceipts()
         employeePayments = try database.loadEmployeePayments()
         drafts = try database.loadDraftSummaries()
+        markDataChanged()
         return count
+    }
+
+    private func markDataChanged() {
+        dataRevision &+= 1
     }
 
     private func markCloudDirty(billDate: Date? = nil) {

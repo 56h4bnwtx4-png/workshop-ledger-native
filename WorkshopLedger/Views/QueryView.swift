@@ -19,91 +19,36 @@ struct QueryView: View {
     @State private var shareItems: [Any] = []
     @State private var showShareSheet = false
     @State private var errorMessage: String?
+    @State private var reportSnapshot = QuerySnapshot.empty(
+        year: Calendar.current.component(.year, from: Date())
+    )
 
-    private var records: [QueryRecord] {
-        switch mode {
-        case .ledger:
-            guard ledgerStart <= ledgerEnd else { return [] }
-            return store.queryRecords(
-                startDate: ledgerStart,
-                endDate: ledgerEnd,
-                employee: "",
-                customer: "",
-                colorCount: nil,
-                modelText: ""
-            )
-        case .employee:
-            guard !employeeName.isEmpty else { return [] }
-            let bounds = periodBounds(reference: employeeReferenceDate, period: selectedEmployeePeriod)
-            return store.queryRecords(
-                startDate: bounds.start,
-                endDate: bounds.inclusiveEnd,
-                employee: employeeName,
-                customer: "",
-                colorCount: nil,
-                modelText: ""
-            )
-        case .customer:
-            guard !customerName.isEmpty else { return [] }
-            let bounds = periodBounds(reference: customerReferenceDate, period: selectedCustomerPeriod)
-            return store.queryRecords(
-                startDate: bounds.start,
-                endDate: bounds.inclusiveEnd,
-                employee: "",
-                customer: customerName,
-                colorCount: colorFilter,
-                modelText: ""
-            )
-        }
-    }
+    private var records: [QueryRecord] { reportSnapshot.records }
+    private var availableYears: [Int] { reportSnapshot.availableYears }
+    private var factorySettlement: FactoryAnnualSettlement { reportSnapshot.factorySettlement }
+    private var customerSettlement: CustomerAnnualSettlement? { reportSnapshot.customerSettlement }
+    private var employeeSettlement: EmployeeAnnualSettlement? { reportSnapshot.employeeSettlement }
 
-    private var customerPeriodRecords: [QueryRecord] {
-        guard let bounds = customerBounds else { return [] }
-        return store.queryRecords(
-            startDate: bounds.start,
-            endDate: bounds.inclusiveEnd,
-            employee: "",
-            customer: customerName,
-            colorCount: nil,
-            modelText: ""
+    private var refreshKey: ReportRefreshKey {
+        ReportRefreshKey(
+            mode: mode,
+            selectedYear: selectedYear,
+            ledgerStart: ledgerStart,
+            ledgerEnd: ledgerEnd,
+            employeeName: employeeName,
+            employeePeriod: selectedEmployeePeriod,
+            employeeReferenceDate: employeeReferenceDate,
+            customerName: customerName,
+            customerPeriod: selectedCustomerPeriod,
+            customerReferenceDate: customerReferenceDate,
+            colorFilter: colorFilter,
+            dataRevision: store.dataRevision
         )
     }
 
     private var customerBounds: (start: Date, inclusiveEnd: Date)? {
         guard !customerName.isEmpty else { return nil }
         return periodBounds(reference: customerReferenceDate, period: selectedCustomerPeriod)
-    }
-
-    private var availableYears: [Int] {
-        let calendar = Calendar.current
-        var years = Set<Int>([Calendar.current.component(.year, from: Date()), selectedYear])
-        for bill in store.bills {
-            years.insert(calendar.component(.year, from: bill.date))
-        }
-        for batch in store.settlementBatches {
-            years.insert(calendar.component(.year, from: batch.settlementDate))
-        }
-        for receipt in store.customerReceipts {
-            years.insert(calendar.component(.year, from: receipt.receiptDate))
-        }
-        for payment in store.employeePayments {
-            years.insert(calendar.component(.year, from: payment.paymentDate))
-        }
-        return years.sorted(by: >)
-    }
-
-    private var factorySettlement: FactoryAnnualSettlement {
-        store.factoryAnnualSettlement(year: selectedYear)
-    }
-
-    private var customerSettlement: CustomerAnnualSettlement? {
-        guard !customerName.isEmpty else { return nil }
-        return store.customerAnnualSettlement(customer: customerName, year: selectedYear)
-    }
-
-    private var employeeSettlement: EmployeeAnnualSettlement? {
-        guard !employeeName.isEmpty else { return nil }
-        return store.employeeAnnualSettlement(employee: employeeName, year: selectedYear)
     }
 
     var body: some View {
@@ -137,8 +82,14 @@ struct QueryView: View {
             ensureSelections()
             ensureYearSelection()
         }
-        .onChange(of: store.allEmployeeNames) { _ in ensureEmployeeSelection() }
-        .onChange(of: store.allCustomerNames) { _ in ensureCustomerSelection() }
+        .task(id: refreshKey) {
+            await Task.yield()
+            refreshReportSnapshot()
+        }
+        .onChange(of: store.dataRevision) { _ in
+            ensureSelections()
+            ensureYearSelection()
+        }
         .onChange(of: availableYears) { _ in ensureYearSelection() }
         .onChange(of: mode) { _ in ensureSelections() }
         .onChange(of: selectedYear) { _ in applyYearToFilters() }
@@ -230,11 +181,11 @@ struct QueryView: View {
                 .buttonStyle(SecondaryButtonStyle())
             case .employee:
                 periodPicker(title: "明细周期", selection: $selectedEmployeePeriod)
-                personPicker(title: "员工", selection: $employeeName, options: store.allEmployeeNames, placeholder: "暂无员工")
+                personPicker(title: "员工", selection: $employeeName, options: reportSnapshot.employeeNames, placeholder: "暂无员工")
                 dateFilterField(title: selectedEmployeePeriod.fieldLabel, date: $employeeReferenceDate)
             case .customer:
                 periodPicker(title: "明细周期", selection: $selectedCustomerPeriod)
-                personPicker(title: "客户", selection: $customerName, options: store.allCustomerNames, placeholder: "暂无客户")
+                personPicker(title: "客户", selection: $customerName, options: reportSnapshot.customerNames, placeholder: "暂无客户")
                 colorPicker
                 dateFilterField(title: selectedCustomerPeriod.fieldLabel, date: $customerReferenceDate)
             }
@@ -583,18 +534,18 @@ struct QueryView: View {
             }
             HStack(spacing: 9) {
                 ForEach(1...5, id: \.self) { color in
-                    let colorRecords = customerPeriodRecords.filter { $0.colorCount == color }
+                    let stat = reportSnapshot.colorStats[color]
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text("\(color) 色")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(colorFilter == color ? AppTheme.accentDark : AppTheme.text)
                             Spacer()
-                            Text("\(colorRecords.count) 条")
+                            Text("\(stat?.count ?? 0) 条")
                                 .font(.system(size: 10))
                                 .foregroundColor(AppTheme.textFaint)
                         }
-                        Text("\(colorRecords.reduce(0) { $0 + $1.workload })")
+                        Text("\(stat?.workload ?? 0)")
                             .font(.system(size: 19, weight: .bold, design: .rounded))
                             .foregroundColor(AppTheme.text)
                         Text("计酬工作量")
@@ -737,22 +688,13 @@ struct QueryView: View {
         }
     }
 
-    private var totalWorkload: Int {
-        records.reduce(0) { $0 + $1.workload }
-    }
+    private var totalWorkload: Int { reportSnapshot.totalWorkload }
 
     private var groupMetricLabel: String {
         mode == .customer ? "员工数" : "客户数"
     }
 
-    private var groupMetricValue: Int {
-        switch mode {
-        case .customer:
-            return Set(records.map(\.employee).filter { !$0.isEmpty }).count
-        default:
-            return Set(records.map(\.customer).filter { !$0.isEmpty }).count
-        }
-    }
+    private var groupMetricValue: Int { reportSnapshot.groupMetricValue }
 
     private var resultTitle: String {
         switch mode {
@@ -797,6 +739,115 @@ struct QueryView: View {
         }
     }
 
+    private func refreshReportSnapshot() {
+        let currentRecords: [QueryRecord]
+        switch mode {
+        case .ledger:
+            if ledgerStart <= ledgerEnd {
+                currentRecords = store.queryRecords(
+                    startDate: ledgerStart,
+                    endDate: ledgerEnd,
+                    employee: "",
+                    customer: "",
+                    colorCount: nil,
+                    modelText: ""
+                )
+            } else {
+                currentRecords = []
+            }
+        case .employee:
+            if employeeName.isEmpty {
+                currentRecords = []
+            } else {
+                let bounds = periodBounds(reference: employeeReferenceDate, period: selectedEmployeePeriod)
+                currentRecords = store.queryRecords(
+                    startDate: bounds.start,
+                    endDate: bounds.inclusiveEnd,
+                    employee: employeeName,
+                    customer: "",
+                    colorCount: nil,
+                    modelText: ""
+                )
+            }
+        case .customer:
+            if customerName.isEmpty {
+                currentRecords = []
+            } else {
+                let bounds = periodBounds(reference: customerReferenceDate, period: selectedCustomerPeriod)
+                currentRecords = store.queryRecords(
+                    startDate: bounds.start,
+                    endDate: bounds.inclusiveEnd,
+                    employee: "",
+                    customer: customerName,
+                    colorCount: colorFilter,
+                    modelText: ""
+                )
+            }
+        }
+
+        let currentCustomerPeriodRecords: [QueryRecord]
+        if mode == .customer, let bounds = customerBounds {
+            currentCustomerPeriodRecords = store.queryRecords(
+                startDate: bounds.start,
+                endDate: bounds.inclusiveEnd,
+                employee: "",
+                customer: customerName,
+                colorCount: nil,
+                modelText: ""
+            )
+        } else {
+            currentCustomerPeriodRecords = []
+        }
+
+        var colorStats: [Int: ColorBreakdownStat] = [:]
+        for record in currentCustomerPeriodRecords where (1...5).contains(record.colorCount) {
+            var stat = colorStats[record.colorCount] ?? ColorBreakdownStat(count: 0, workload: 0)
+            stat.count += 1
+            stat.workload += record.workload
+            colorStats[record.colorCount] = stat
+        }
+
+        let calendar = Calendar.current
+        var years = Set<Int>([calendar.component(.year, from: Date()), selectedYear])
+        for bill in store.bills {
+            years.insert(calendar.component(.year, from: bill.date))
+        }
+        for batch in store.settlementBatches {
+            years.insert(calendar.component(.year, from: batch.settlementDate))
+        }
+        for receipt in store.customerReceipts {
+            years.insert(calendar.component(.year, from: receipt.receiptDate))
+        }
+        for payment in store.employeePayments {
+            years.insert(calendar.component(.year, from: payment.paymentDate))
+        }
+
+        let totalWorkload = currentRecords.reduce(0) { $0 + $1.workload }
+        let groupMetricValue: Int
+        if mode == .customer {
+            groupMetricValue = Set(currentRecords.map(\.employee).filter { !$0.isEmpty }).count
+        } else {
+            groupMetricValue = Set(currentRecords.map(\.customer).filter { !$0.isEmpty }).count
+        }
+
+        reportSnapshot = QuerySnapshot(
+            records: currentRecords,
+            colorStats: colorStats,
+            availableYears: years.sorted(by: >),
+            factorySettlement: store.factoryAnnualSettlement(year: selectedYear),
+            customerSettlement: mode == .customer && !customerName.isEmpty
+                ? store.customerAnnualSettlement(customer: customerName, year: selectedYear)
+                : nil,
+            employeeSettlement: mode == .employee && !employeeName.isEmpty
+                ? store.employeeAnnualSettlement(employee: employeeName, year: selectedYear)
+                : nil,
+            employeeNames: store.allEmployeeNames,
+            customerNames: store.allCustomerNames,
+            totalWorkload: totalWorkload,
+            groupMetricValue: groupMetricValue
+        )
+    }
+
     private func ensureSelections() {
         ensureEmployeeSelection()
         ensureCustomerSelection()
@@ -818,14 +869,16 @@ struct QueryView: View {
     }
 
     private func ensureEmployeeSelection() {
-        if employeeName.isEmpty || !store.allEmployeeNames.contains(employeeName) {
-            employeeName = store.allEmployeeNames.first ?? ""
+        let names = store.allEmployeeNames
+        if employeeName.isEmpty || !names.contains(employeeName) {
+            employeeName = names.first ?? ""
         }
     }
 
     private func ensureCustomerSelection() {
-        if customerName.isEmpty || !store.allCustomerNames.contains(customerName) {
-            customerName = store.allCustomerNames.first ?? ""
+        let names = store.allCustomerNames
+        if customerName.isEmpty || !names.contains(customerName) {
+            customerName = names.first ?? ""
         }
     }
 
@@ -880,7 +933,62 @@ struct QueryView: View {
         return calendar.date(byAdding: .second, value: -1, to: nextYear) ?? nextYear
     }
 }
-private enum ReportMode: String, CaseIterable, Identifiable, Equatable {
+
+private struct ReportRefreshKey: Hashable {
+    let mode: ReportMode
+    let selectedYear: Int
+    let ledgerStart: Date
+    let ledgerEnd: Date
+    let employeeName: String
+    let employeePeriod: ReportPeriod
+    let employeeReferenceDate: Date
+    let customerName: String
+    let customerPeriod: ReportPeriod
+    let customerReferenceDate: Date
+    let colorFilter: Int?
+    let dataRevision: Int
+}
+
+private struct ColorBreakdownStat {
+    var count: Int
+    var workload: Int
+}
+
+private struct QuerySnapshot {
+    let records: [QueryRecord]
+    let colorStats: [Int: ColorBreakdownStat]
+    let availableYears: [Int]
+    let factorySettlement: FactoryAnnualSettlement
+    let customerSettlement: CustomerAnnualSettlement?
+    let employeeSettlement: EmployeeAnnualSettlement?
+    let employeeNames: [String]
+    let customerNames: [String]
+    let totalWorkload: Int
+    let groupMetricValue: Int
+
+    static func empty(year: Int) -> QuerySnapshot {
+        QuerySnapshot(
+            records: [],
+            colorStats: [:],
+            availableYears: [year],
+            factorySettlement: FactoryAnnualSettlement(
+                year: year,
+                receivableMilliYuan: 0,
+                receivableCollectedMilliYuan: 0,
+                payableMilliYuan: 0,
+                wagesPaidMilliYuan: 0
+            ),
+            customerSettlement: nil,
+            employeeSettlement: nil,
+            employeeNames: [],
+            customerNames: [],
+            totalWorkload: 0,
+            groupMetricValue: 0
+        )
+    }
+}
+
+private enum ReportMode: String, CaseIterable, Identifiable, Hashable {
     case ledger
     case employee
     case customer

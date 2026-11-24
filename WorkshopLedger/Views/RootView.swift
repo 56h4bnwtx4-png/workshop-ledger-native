@@ -51,8 +51,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var authenticatedContent: some View {
-        switch section {
-        case .bills:
+        ZStack {
             HomeView(
                 onNewEntry: openTodayEntry,
                 onBackfill: openBackfillEntry,
@@ -60,16 +59,24 @@ struct RootView: View {
                 onOpenSettings: { section = .directory },
                 onOpenReports: { section = .query }
             )
-        case .entry:
-            EntryView(initialDate: entryDate, isBackfill: entryIsBackfill) {
-                store.reloadAll()
-                section = .bills
+            .opacity(section == .bills ? 1 : 0)
+            .allowsHitTesting(section == .bills)
+            .accessibilityHidden(section != .bills)
+
+            switch section {
+            case .bills:
+                EmptyView()
+            case .entry:
+                EntryView(initialDate: entryDate, isBackfill: entryIsBackfill) {
+                    store.reloadAll()
+                    section = .bills
+                }
+                .id(entryReloadID)
+            case .directory:
+                DirectoryView { section = .bills }
+            case .query:
+                QueryView { section = .bills }
             }
-            .id(entryReloadID)
-        case .directory:
-            DirectoryView { section = .bills }
-        case .query:
-            QueryView { section = .bills }
         }
     }
 

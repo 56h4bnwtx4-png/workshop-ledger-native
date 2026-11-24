@@ -9,16 +9,15 @@ struct HomeView: View {
     let onOpenSettings: () -> Void
     let onOpenReports: () -> Void
 
-    private var days: [HomeDay] {
-        let billMap = Dictionary(uniqueKeysWithValues: store.bills.map { (DateKey.string(from: $0.date), $0) })
-        let draftMap = Dictionary(uniqueKeysWithValues: store.drafts.map { (DateKey.string(from: $0.date), $0) })
-        let keys = Set(billMap.keys).union(draftMap.keys).sorted(by: >)
-        return keys.compactMap { key in
-            guard let date = DateKey.date(from: key) else { return nil }
-            let draftRows = draftMap[key] == nil ? [] : store.draftRows(on: date)
-            return HomeDay(date: date, bill: billMap[key], draft: draftMap[key], draftRows: draftRows)
-        }
-    }
+    @State private var days: [HomeDay] = []
+    @State private var loadedDataRevision = -1
+
+    private static let weekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "EEEE"
+        return formatter
+    }()
 
     var body: some View {
         WorkshopShell {
@@ -93,10 +92,63 @@ struct HomeView: View {
                 .padding(.bottom, 34)
             }
         }
+        .onAppear(perform: refreshDaysIfNeeded)
+        .onChange(of: store.dataRevision) { _ in
+            refreshDays()
+        }
+    }
+
+    private func refreshDaysIfNeeded() {
+        guard loadedDataRevision != store.dataRevision else { return }
+        refreshDays()
+    }
+
+    private func refreshDays() {
+        let billMap = Dictionary(uniqueKeysWithValues: store.bills.map { (DateKey.string(from: $0.date), $0) })
+        let draftMap = Dictionary(uniqueKeysWithValues: store.drafts.map { (DateKey.string(from: $0.date), $0) })
+        let keys = Set(billMap.keys).union(draftMap.keys).sorted(by: >)
+        let formatter = Self.weekdayFormatter
+
+        days = keys.compactMap { key in
+            guard let date = DateKey.date(from: key) else { return nil }
+            let draftRows = draftMap[key] == nil ? [] : store.draftRows(on: date)
+            let summaryRows: [HomeSummaryRow]
+            if draftMap[key] != nil {
+                summaryRows = draftRows.map {
+                    HomeSummaryRow(
+                        employee: $0.employee,
+                        customer: $0.customer,
+                        quantity: Int($0.quantity) ?? 0,
+                        colorCount: $0.colorCount
+                    )
+                }
+            } else {
+                summaryRows = (billMap[key]?.items ?? []).map {
+                    HomeSummaryRow(
+                        employee: $0.employee,
+                        customer: $0.customer,
+                        quantity: $0.quantity,
+                        colorCount: $0.colorCount
+                    )
+                }
+            }
+            return HomeDay(
+                id: key,
+                date: date,
+                bill: billMap[key],
+                draft: draftMap[key],
+                displayDate: DateKey.display(date),
+                weekdayText: formatter.string(from: date),
+                workload: summaryRows.reduce(0) { $0 + ($1.quantity * $1.colorCount) },
+                employeeCount: Set(summaryRows.map(\.employee).filter { !$0.isEmpty }).count,
+                customerCount: Set(summaryRows.map(\.customer).filter { !$0.isEmpty }).count
+            )
+        }
+        loadedDataRevision = store.dataRevision
     }
 
     private var billList: some View {
-        VStack(spacing: 0) {
+        LazyVStack(spacing: 0) {
             HStack(spacing: 24) {
                 Text("日期")
                     .frame(width: 250, alignment: .leading)
@@ -113,14 +165,14 @@ struct HomeView: View {
             if days.isEmpty {
                 emptyState
             } else {
-                ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                ForEach(days) { day in
                     Button {
                         onOpenDate(day.date)
                     } label: {
                         dayRow(day)
                     }
                     .buttonStyle(PlainButtonStyle())
-                    if index < days.count - 1 {
+                    if day.id != days.last?.id {
                         Rectangle()
                             .fill(AppTheme.line)
                             .frame(height: 1)
@@ -167,10 +219,10 @@ struct HomeView: View {
             HStack(spacing: 13) {
                 calendarTile(for: day.date)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(DateKey.display(day.date))
+                    Text(day.displayDate)
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(AppTheme.text)
-                    Text(weekday(day.date))
+                    Text(day.weekdayText)
                         .font(.system(size: 12))
                         .foregroundColor(AppTheme.textFaint)
                 }
@@ -207,31 +259,18 @@ struct HomeView: View {
 
     private func summaryText(for day: HomeDay) -> some View {
         let useDraft = day.draft != nil
-        let rows: [HomeSummaryRow]
-        if useDraft {
-            rows = day.draftRows.map {
-                HomeSummaryRow(employee: $0.employee, customer: $0.customer, quantity: Int($0.quantity) ?? 0, colorCount: $0.colorCount)
-            }
-        } else {
-            rows = (day.bill?.items ?? []).map {
-                HomeSummaryRow(employee: $0.employee, customer: $0.customer, quantity: $0.quantity, colorCount: $0.colorCount)
-            }
-        }
-        let workload = rows.reduce(0) { $0 + ($1.quantity * $1.colorCount) }
-        let employeeCount = Set(rows.map(\.employee).filter { !$0.isEmpty }).count
-        let customerCount = Set(rows.map(\.customer).filter { !$0.isEmpty }).count
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("计酬工作量 \(workload)")
+                Text("计酬工作量 \(day.workload)")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(AppTheme.text)
                 Circle().fill(Color(red: 0.78, green: 0.80, blue: 0.83)).frame(width: 3, height: 3)
-                Text("\(employeeCount) 位员工")
+                Text("\(day.employeeCount) 位员工")
                     .font(.system(size: 14))
                     .foregroundColor(Color(red: 0.24, green: 0.28, blue: 0.34))
                 Circle().fill(Color(red: 0.78, green: 0.80, blue: 0.83)).frame(width: 3, height: 3)
-                Text("\(customerCount) 位客户")
+                Text("\(day.customerCount) 位客户")
                     .font(.system(size: 14))
                     .foregroundColor(Color(red: 0.24, green: 0.28, blue: 0.34))
 
@@ -290,21 +329,18 @@ struct HomeView: View {
         .shadow(color: AppTheme.navy.opacity(0.04), radius: 4, x: 0, y: 3)
     }
 
-    private func weekday(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "EEEE"
-        return formatter.string(from: date)
-    }
 }
 
 private struct HomeDay: Identifiable {
+    let id: String
     let date: Date
     let bill: Bill?
     let draft: DraftSummary?
-    let draftRows: [EntryRow]
-
-    var id: String { DateKey.string(from: date) }
+    let displayDate: String
+    let weekdayText: String
+    let workload: Int
+    let employeeCount: Int
+    let customerCount: Int
 }
 
 private struct HomeSummaryRow {
