@@ -1,0 +1,18 @@
+{
+  "name": "workshop-cloud-server",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "多账号独立车间的计件流水与快照云服务",
+  "scripts": {
+    "start": "node src/server.js",
+    "snapshot": "node src/create-snapshot.js",
+    "import-snapshot": "node src/import-snapshot.js",
+    "sync-passwords": "node src/sync-passwords.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
+

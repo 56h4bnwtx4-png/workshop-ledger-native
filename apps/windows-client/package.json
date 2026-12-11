@@ -1,0 +1,64 @@
+{
+  "name": "workshop-ledger-windows",
+  "version": "1.5.0",
+  "description": "段誉的段多账号 Windows 只读客户端",
+  "main": "main.js",
+  "author": "段誉的段",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "test:integration": "electron test/electron-integration.js",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "37.10.3",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "stat-mode": "1.0.0"
+  },
+  "build": {
+    "appId": "com.workshop.ledger.windows",
+    "productName": "段誉的段",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "cloud-client.js",
+      "renderer/**/*",
+      "!renderer/cloud-backup.js",
+      "!renderer/cloud-config.js"
+    ],
+    "directories": {
+      "output": "../windows-ledger-dist-v1.5.0",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": true,
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "段誉的段",
+      "artifactName": "段誉的段-Windows-${version}-${arch}-安装版.${ext}"
+    },
+    "portable": {
+      "artifactName": "段誉的段-Windows-${version}-${arch}-免安装版.${ext}"
+    },
+    "electronDist": "node_modules/electron/dist"
+  },
+  "allowScripts": {
+    "electron": true,
+    "electron-winstaller": true
+  }
+}

@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-client:
+    name: Windows client
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/windows-client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/windows-client/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Electron integration test
+        run: npm run test:integration
+        env:
+          CI: "true"
+
+  server-admin:
+    name: Server admin console
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/server-admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/server-admin/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Tests
+        run: npm test
+
+  cloud-server:
+    name: Cloud server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/cloud-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Tests
+        run: npm test
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+  ipad-static:
+    name: iPad source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/ipad
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required files and model catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f WorkshopLedger/WorkshopLedgerApp.swift
+          test -f WorkshopLedger/Database/Database.swift
+          test -f WorkshopLedger/Resources/model-catalog.txt
+          test -f project.yml
+          MODEL_COUNT=$(grep -Ev '^[[:space:]]*(#|$)' WorkshopLedger/Resources/model-catalog.txt | wc -l | tr -d ' ')
+          echo "model_catalog_entries=$MODEL_COUNT"
+          test "$MODEL_COUNT" -gt 0
+          grep -q 'projectFormat: xcode15_3' project.yml
+          echo "iPad source checks passed"

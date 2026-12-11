@@ -1,114 +1,141 @@
-# 段誉的段 · iPadOS 原生版 v1.5.2
+# 段誉的段 / Workshop Ledger
 
-纯 SwiftUI 原生应用，不使用 WebView。账本保存在 iPad 应用沙盒内的 SQLite 数据库，正式账单、客户、员工、客户回款和工资发放记录会通过 HTTPS 自动备份到云端。草稿始终只保存在本机。
+本仓库是“段誉的段”车间计件记账软件的完整源码基线。建立日期：2026-11-02。
 
-> TrollStore 升级时必须覆盖安装，不要先卸载旧版。卸载会删除本机 SQLite 数据库和钥匙串登录状态，升级前的自动备份也会随 App 沙盒一起丢失。
+该仓库用于长期维护、故障接管和重新构建。正式数据不存放在本仓库；生产数据位于云服务器 `/opt/workshop-cloud/data`，本机草稿只存在于 iPad 应用沙盒。
 
-## v1.5.2 更新
+## 当前版本
 
-- 打开已有正式账单后，日期锁定，不允许误改正式账单日期
-- 已有正式账单没有未提交修改时，左下角显示“删除当日账单”，点击后必须二次确认
-- 删除会同时删除该日账单明细和本机草稿，不可撤销
-- 含已结清流水的账单禁止删除；需先撤销对应结清批次
-- 已有正式账单存在未提交修改时，继续显示“放弃草稿”，不显示删除按钮
-- 提交时对正式账单日期做硬校验，防止绕过界面改动日期
+| 组件 | 目录 | 版本 | 职责 |
+|---|---|---:|---|
+| iPad 原生客户端 | `apps/ipad` | 1.5.4 | 唯一写入端，管理账单、档案、清账、回款、工资 |
+| Windows 只读客户端 | `apps/windows-client` | 1.5.0 | 查看、统计、CSV 导出、快照下载；禁止写数据 |
+| Windows 服务器控制台 | `apps/server-admin` | 1.1.0 | 管理账号、设备、快照、CSV 和存储状态 |
+| 云端服务端 | `apps/cloud-server` | 0.5.0 | 多账号隔离、同步、快照、恢复、只读权限 |
 
-## v1.5.0 更新
+固定服务地址：`https://47-101-39-110.sslip.io`
 
-- App 名称统一为“段誉的段”，Bundle ID 保持 `com.workshop.ledger.native` 不变
-- 加工单价、员工工资单价、客户应收、员工应发、结款金额和差额全部支持三位小数
-- 设置页拆分为客户管理、员工管理、客户回款、清账管理、工资发放、云端备份与恢复
-- 客户可设置结算方式：按批结清或按年回款；产生首笔有效付款后结算方式锁定
-- 客户应收 = 加工单价 × 数量 × 色数
-- 员工应发 = 员工工资单价 × 数量 × 色数
-- 同一客户所有型号共用一个加工单价，同一员工所有流水共用一个工资单价
-- 第一次设置单价时，覆盖此前未保存单价的全部历史流水；之后修改只影响新流水
-- 新增客户回款：按年记录到账，不绑定具体流水，不能超过截至回款日的未收加工费
-- 新增工资发放：可按金额登记，允许预支或多发，只能整笔撤销
-- 按批客户只使用清账批次，按年客户只使用客户回款，两种方式不会混算
-- 报表改为年度统计：全厂年度结算、客户年度结算、员工年度结算
-- CSV 继续使用 UTF-8 BOM，不包含提交时间；云端导出增加客户应收、员工应发和结清批次列
-- 云端协议升级到 schemaVersion 3；旧 schema 1/2 快照可转换恢复，并按要求清除旧加工单价
-- v1.5 数据库首次升级前会在 App 沙盒内自动生成一份 SQLite 备份
+当前 iPad 发布版为 `1.5.4`（Build 17）：增加行后自动聚焦新型号框，选择型号后自动进入数量框，录入过程中不再因滚动或选择型号主动收起键盘。
 
-## 业务规则
+> 当前地址把服务器 IP 编进域名。以后更换服务器 IP 时，iPad、Windows 客户端和控制台都要修改地址并重新构建。真实域名迁移属于后续工程，不在本基线内。
 
-- 色数只能选择 1、2、3、4、5
-- 客户不能预存加工费；工资发放允许预支和多发
-- 客户年度余额：正数表示客户尚未支付的加工费
-- 员工年度余额：正数表示尚未发放，零表示已发清，负数表示预支或多发
-- 清账批次和客户回款只能整笔撤销，原记录与撤销时间永久保留
-- 已结清流水锁定，不能直接修改
-- 同一账单日期合并恢复时，以所选云端版本为准
-
-## 现有功能
-
-- 固定横屏，仅支持 iPad / arm64，最低 iPadOS 15.0
-- 全部账单：正式账单与本地草稿按日期倒序展示
-- 计件录入：客户/员工整块触控下拉、型号联想、数量、1–5 色
-- 新增一行时自动带入上一行客户和员工
-- 草稿按日期自动保存，可放弃草稿
-- 支持补录历史日期，也可直接修改已有账单
-- 已有正式账单可安全删除（二次确认，已结清账单除外）
-- 客户、员工档案独立管理，支持新增、编辑、查看和删除
-- 原始流水、客户统计、员工统计、年度结算和 1–5 色分类统计
-- CSV 导出：UTF-8 BOM，不包含提交时间
-- 云端登录、自动同步、失败重试、从服务器数据恢复、最近快照恢复
-- 云端快照每日 02:00 自动生成，保留最近 20 个成功快照
-- 账号、密码和登录令牌保存在系统钥匙串
-
-## 云端接口
-
-默认服务器地址已固定在客户端：
+## 目录结构
 
 ```text
-https://47-101-39-110.sslip.io
+apps/ipad/            SwiftUI、SQLite、钥匙串、云端客户端、485 条型号词库
+apps/windows-client/  Electron Windows 只读客户端
+apps/server-admin/    Electron 服务器管理控制台
+apps/cloud-server/    Node.js + SQLite + Docker Compose 云端服务
+branding/             头像原图和图标预览
+.github/workflows/    Windows、控制台、云端 CI 与手动 IPA 构建
+docs/                 接管、恢复和发布说明
 ```
 
-iPad 登录类型为 `ios`，拥有写入权限。Windows 登录类型为 `windows`，只能读取和导出。
+四个应用是彼此独立的项目，不共享 Node 工作区。各目录内的 `README.md` 是该组件的详细说明。
 
-服务器端接口：
+## 环境要求
 
-- `POST /api/v1/auth/login`
-- `GET /api/v1/workshop`
-- `PUT /api/v1/workshop`
-- `GET /api/v1/snapshots?limit=10`
-- `GET /api/v1/snapshots/{id}/json`
-- `GET /api/v1/snapshots/{id}/download`
+- Node.js 24 或更高版本
+- npm 11 或更高版本
+- Windows 打包：Windows 10/11 x64
+- iPad 构建：macOS + Xcode 15.4 或更高版本 + XcodeGen
+- 云端部署：支持 Docker Compose 的 Linux 服务器
 
-v1.5.2 必须搭配服务端 v0.5.0（schema 3）。旧服务端会拒绝新金额字段、客户回款和工资发放数据。
+## 构建与测试
 
-## 目录
+### Windows 只读客户端
 
-```text
-WorkshopLedger/                  SwiftUI、SQLite、钥匙串和云端客户端
-WorkshopLedger/Resources/        构建时注入的私有型号词库资源
-project.yml                      XcodeGen 工程定义
-.github/workflows/build-ipa.yml  GitHub Actions 无签名 IPA 构建
-tools/generate_icons.py          可选图标重新生成脚本
-tools/inject_model_catalog.py    私有型号词库注入与校验脚本
+```powershell
+cd apps/windows-client
+npm ci
+npm test
+npm run test:integration
+npm run dist
 ```
 
-## 私有型号词库
+### 服务器控制台
 
-型号词库通过 GitHub Actions Secret `MODEL_CATALOG_B64` 在构建时注入，公开源码不包含实际型号清单。Secret 内容为 UTF-8 型号清单（一行一个型号）的 Base64。未设置 Secret 时仍可构建，但只会使用本机历史账单型号。
+```powershell
+cd apps/server-admin
+npm ci
+npm test
+npm run dist
+```
 
-注入脚本会去空、去重，并限制最多 2000 条、单条最长 100 字符。词库文件仅打包进 App Bundle，不写数据库，也不参与云端同步。
+### 云端服务端
 
-## GitHub Actions 生成 IPA
+```powershell
+cd apps/cloud-server
+npm test
+docker compose up -d --build
+```
 
-1. 打开仓库的 **Actions** 页面，选择 **Build unsigned arm64 IPA**。
-2. 点击 **Run workflow**。
-3. 构建完成后下载 `WorkshopLedger-v1.5.2-iOS-arm64-unsigned` Artifact。
-4. 解压后得到 `WorkshopLedger-v1.5.2-iOS-arm64-unsigned.ipa` 和 `SHA256SUMS.txt`。
-5. 将 IPA 传到 iPad，使用 TrollStore 覆盖安装。
+云端服务必须保留真实 `.env` 和 `data/`。源码仓库只包含 `.env.example`，不得提交真实凭据或数据库。
 
-### 构建说明
+### iPad
 
-- GitHub Actions 在 macOS 运行器上编译，产物是无签名 arm64 IPA，专供 TrollStore 安装
-- Windows 环境只做源码、数据库迁移和服务端自动化测试，最终 iOS 编译状态以 Actions 为准
-- 删除 App 会同时删除 SQLite 数据库和钥匙串登录状态
+在 macOS 上执行：
 
-## 本机验证
+```bash
+cd apps/ipad
+brew install xcodegen
+xcodegen generate
+xcodebuild \
+  -project WorkshopLedger.xcodeproj \
+  -scheme WorkshopLedger \
+  -configuration Release \
+  -sdk iphoneos \
+  -destination 'generic/platform=iOS' \
+  -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGN_IDENTITY="" \
+  CODE_SIGN_ENTITLEMENTS="" \
+  DEVELOPMENT_TEAM="" \
+  build
+```
 
-服务端 v0.5.0 自动化测试覆盖多账号隔离、设备名额、只读 Windows、快照恢复、schema 2→3 转换、按年回款上限、结算方式互斥和工资预支规则。
+也可在 GitHub Actions 手动运行 `Build unsigned arm64 IPA`。源码已包含 485 条型号词库；`MODEL_CATALOG_B64` Secret 仍可选用于覆盖。
+
+## 关键业务约束
+
+- 计酬工作量 = 加工单价 × 数量 × 色数。
+- 员工应发 = 员工工资单价 × 数量 × 色数。
+- 单价第一次设置时覆盖历史未定价流水；以后修改只影响新流水。
+- 同一客户共用加工单价，同一员工共用工资单价，金额保留三位小数。
+- 草稿不上云；正式账单、客户、员工、回款、工资和清账状态进入云端快照。
+- Windows 只读，服务端必须拒绝 windows 角色的写入请求。
+- 一个写入账号同一时间只允许一个 iPad 设备；Windows 可同时只读登录。
+- 客户“按批清账”和“按年回款”互斥，产生首笔付款后结算方式锁定。
+- 清账批次、客户回款和工资发放只能整笔撤销，原记录保留。
+- 每账号保留最近 20 个成功全量快照；客户端可下载最近 10 个中的任意一个。
+- 草稿、本机 SQLite 和本机缓存不是服务器灾备；卸载 iPad App 会删除本机草稿。
+
+## 安全边界
+
+- 本仓库不得包含 `.env`、私钥、账号密码、数据库、快照、运行日志或 `node_modules`。
+- 真实运营凭据保存在交付目录之外，见 `docs/AI-HANDOFF.md` 的说明。任何接手者都不得把凭据提交到 Git。
+- 当前部署 SSH 用户是 `deploy`，不是 `root`。私钥轮换后，旧私钥应视为已撤销。
+- 服务器控制台和客户端账号是不同凭据体系。
+- 本仓库为私有、专有软件源码，未经授权不得公开。
+
+## Git 恢复
+
+仓库基线标签为 `baseline-2026-11-02`。同批发布物还提供一个离线 Git bundle。发布说明见 `docs/RELEASE-ipad-v1.5.4.md`。只要 bundle 完整，即使 GitHub 仓库和原工作区都不存在，也能恢复全部源码和提交历史：
+
+```powershell
+git clone .\07-Git基线恢复包-2026-11-24.bundle workshop-ledger-native
+cd workshop-ledger-native
+git tag --list
+git log --oneline --decorate -1
+```
+
+## 已知限制
+
+- 本轮不包含异地备份；服务器磁盘整体损坏仍可能同时损失数据库和本机快照。
+- 本轮不新增外部监控、磁盘告警、Docker 日志轮转和 Swift 单元测试。
+- Windows 和服务器控制台安装包没有商业代码签名，SmartScreen 可能显示“未知发布者”。
+- iPad IPA 为无签名 arm64 包，按现有流程使用 TrollStore 覆盖安装。
+- GitHub Actions 的 macOS 队列速度取决于 GitHub 托管资源，代码本身不能保证排队时长。
+
+详细接管步骤、恢复顺序和禁止操作见 `docs/AI-HANDOFF.md`。

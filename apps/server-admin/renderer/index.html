@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; frame-src https: http:; child-src https: http:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>车间记账 · 服务器控制台</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="loginView" class="login-view">
+      <aside class="brand-panel">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <p class="brand-kicker">WORKSHOP LEDGER · CLOUD CONTROL</p>
+        <h1>服务器<br>控制台</h1>
+        <p class="brand-subtitle">多账号云端后台 · Windows 管理端</p>
+        <p class="brand-copy">从这里管理客户账号、设备名额、每日快照和 CSV 导出。所有操作通过 HTTPS 完成，不需要登录服务器系统，也不需要保存 SSH 密钥。</p>
+        <div class="brand-points">
+          <span><b>客户账号</b> 创建、停用、续期、重置临时密码</span>
+          <span><b>设备名额</b> 查看 iPad / Windows 绑定并远程解绑</span>
+          <span><b>数据安全</b> 立即生成快照、下载备份、导出 CSV</span>
+        </div>
+        <p class="brand-foot">平台管理员专用 · 会话自动保留 · 不保存密码</p>
+      </aside>
+
+      <div class="login-panel">
+        <div class="login-wrap">
+          <section class="login-card">
+            <header class="panel-head">
+              <p class="eyebrow">PLATFORM ADMINISTRATOR</p>
+              <h2>登录服务器后台</h2>
+              <p>请使用平台管理员账号。客户车间账号不能进入此控制台。</p>
+            </header>
+
+            <form id="loginForm" class="login-form">
+              <label class="field">
+                <span>平台管理员账号</span>
+                <input id="username" name="username" type="text" autocomplete="username" spellcheck="false" required>
+              </label>
+              <label class="field">
+                <span>平台管理员密码</span>
+                <div class="password-wrap">
+                  <input id="password" name="password" type="password" autocomplete="current-password" required>
+                  <button id="togglePasswordButton" class="password-toggle" type="button" aria-label="显示密码">显示</button>
+                </div>
+              </label>
+              <div id="loginMessage" class="message" role="status" aria-live="polite"></div>
+              <button id="loginButton" class="primary login-button" type="submit">登录控制台</button>
+            </form>
+
+            <div class="connection-card">
+              <div>
+                <span class="connection-label">固定服务器</span>
+                <strong id="connectionServer">正在读取地址…</strong>
+              </div>
+              <span id="connectionStatus" class="status-pill checking"><i></i><span>检查中</span></span>
+            </div>
+            <p class="security-note">密码只用于本次登录，不会写入配置文件。登录会话由 Windows 安全存储保管。</p>
+          </section>
+          <p id="versionText" class="version-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="portalView" class="portal-view" hidden>
+      <header class="portal-toolbar">
+        <div class="toolbar-brand">
+          <span class="mini-mark" aria-hidden="true"></span>
+          <div><strong>服务器控制台</strong><span id="serverLabel">云端后台</span></div>
+        </div>
+        <nav class="toolbar-nav" aria-label="管理操作">
+          <button id="accountsButton" class="toolbar-button active" type="button">客户账号</button>
+          <button id="refreshButton" class="toolbar-button" type="button">刷新</button>
+          <button id="downloadsButton" class="toolbar-button" type="button">下载目录</button>
+          <button id="externalButton" class="toolbar-button" type="button">浏览器打开</button>
+        </nav>
+        <div class="toolbar-actions">
+          <span id="portalStatus" class="status-pill checking"><i></i><span>检查中</span></span>
+          <button id="logoutButton" class="toolbar-button danger" type="button">退出登录</button>
+        </div>
+      </header>
+
+      <div class="portal-content">
+        <webview id="portalWebview" partition="persist:workshop-server-admin" src="about:blank"></webview>
+        <div id="portalLoading" class="portal-overlay loading-overlay">
+          <span class="spinner" aria-hidden="true"></span>
+          <strong>正在打开服务器后台…</strong>
+          <span>连接安全页面和当前管理会话</span>
+        </div>
+        <div id="portalError" class="portal-overlay error-overlay" hidden>
+          <div class="error-symbol" aria-hidden="true">!</div>
+          <h2>服务器页面暂时无法打开</h2>
+          <p id="portalErrorText">请检查网络或服务器状态。</p>
+          <div class="error-actions">
+            <button id="retryButton" class="primary" type="button">重新加载</button>
+            <button id="reloginButton" class="secondary" type="button">重新登录</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+      <div><strong id="toastTitle">操作完成</strong><span id="toastText"></span></div>
+      <button id="toastAction" class="toast-action" type="button" hidden>打开目录</button>
+      <button id="toastClose" class="toast-close" type="button" aria-label="关闭">×</button>
+    </div>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,9 +1,39 @@
+# Dependencies and generated output
+apps/*/node_modules/
+apps/ipad/build/
+apps/ipad/DerivedData/
+apps/ipad/WorkshopLedger.xcodeproj/
+apps/ipad/Payload/
+apps/ipad/*.ipa
+apps/ipad/*.xcresult
+apps/*/dist/
+
+# Runtime data, secrets, databases and logs
+.env
+.env.*
+!.env.example
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
+**/test-runtime-data/
+apps/cloud-server/data/
+**/*.log
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# OS and editor files
 .DS_Store
-build/
-DerivedData/
-*.xcuserstate
-xcuserdata/
-WorkshopLedger.xcodeproj/
-*.ipa
-Payload/
-SHA256SUMS.txt
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local build products
+*.blockmap
+*.dmg
+*.exe
+*.msi
+*.zip

@@ -1,0 +1,38 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PLATFORM_ADMIN_USERNAME: ${PLATFORM_ADMIN_USERNAME}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD}
+      BOOTSTRAP_ACCOUNT_USERNAME: ${BOOTSTRAP_ACCOUNT_USERNAME:-}
+      BOOTSTRAP_ACCOUNT_PASSWORD: ${BOOTSTRAP_ACCOUNT_PASSWORD:-}
+      BOOTSTRAP_ACCOUNT_DISPLAY_NAME: ${BOOTSTRAP_ACCOUNT_DISPLAY_NAME:-默认车间}
+      DATA_DIR: /data
+      PORT: 8080
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      ACCOUNT_READ_GRACE_DAYS: ${ACCOUNT_READ_GRACE_DAYS:-30}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2.9
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

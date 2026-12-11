@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light;
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  color: #17202d;
+  background: #eef1f4;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 900px; min-height: 100vh; }
+[hidden] { display: none !important; }
+
+.login-shell {
+  display: grid;
+  grid-template-columns: minmax(420px, 1.05fr) minmax(460px, .95fr);
+  min-height: 100vh;
+}
+
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(56px, 7vw, 104px);
+  color: #fff;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(232, 117, 36, .24), transparent 32%),
+    linear-gradient(135deg, #111923 0%, #1c2932 100%);
+}
+
+.brand-mark {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 30px;
+  place-items: center;
+  color: #fff;
+  background-color: #e87524;
+  background-image: url("avatar.png");
+  background-position: center;
+  background-size: cover;
+  border-radius: 17px;
+  box-shadow: 0 18px 40px rgba(232, 117, 36, .25);
+  overflow: hidden;
+}
+
+.brand-kicker { margin: 0 0 8px; color: rgba(255,255,255,.5); font-size: 12px; font-weight: 800; letter-spacing: .19em; }
+.brand-panel h1 { margin: 0; font-size: clamp(42px, 5vw, 66px); line-height: 1.05; letter-spacing: -.04em; }
+.brand-subtitle { margin: 12px 0 0; color: #f5c29d; font-size: 20px; font-weight: 700; }
+.brand-copy { max-width: 610px; margin: 28px 0 0; color: rgba(255,255,255,.7); font-size: 16px; line-height: 1.9; }
+.brand-points { display: grid; gap: 12px; max-width: 590px; margin-top: 34px; }
+.brand-points span { padding: 12px 15px; color: rgba(255,255,255,.82); background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08); border-radius: 11px; font-size: 13px; }
+.brand-foot { margin: 54px 0 0; color: rgba(255,255,255,.36); font-size: 12px; }
+
+.form-panel {
+  display: grid;
+  min-height: 100vh;
+  padding: 48px;
+  place-items: center;
+  background: linear-gradient(150deg, #f7f9fb 0%, #eef1f4 100%);
+}
+
+.form-wrap { width: min(500px, 100%); }
+.auth-panel { padding: 36px; background: #fff; border: 1px solid #e1e5ea; border-radius: 20px; box-shadow: 0 22px 65px rgba(28, 39, 52, .1); }
+.panel-head { margin-bottom: 26px; }
+.eyebrow { margin: 0 0 9px; color: #c65d18; font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+.panel-head h2 { margin: 0; font-size: 30px; letter-spacing: -.025em; }
+.panel-head p { margin: 12px 0 0; color: #697386; font-size: 13px; line-height: 1.75; }
+.account-line { color: #354052 !important; font-weight: 700; }
+
+.auth-form { display: grid; gap: 17px; }
+.field { display: grid; gap: 7px; }
+.field span { color: #475467; font-size: 12px; font-weight: 700; }
+.field input { width: 100%; height: 48px; padding: 0 14px; color: #17202d; background: #f8fafc; border: 1px solid #d8dde5; border-radius: 11px; outline: none; font: inherit; font-size: 14px; transition: .15s ease; }
+.field input:focus { background: #fff; border-color: #e87524; box-shadow: 0 0 0 4px rgba(232,117,36,.12); }
+.primary-button { height: 48px; margin-top: 4px; color: #fff; background: #e87524; border: 0; border-radius: 11px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.primary-button:hover { background: #d9681a; }
+.primary-button:disabled { cursor: wait; opacity: .62; }
+.text-button { height: 36px; color: #697386; background: transparent; border: 0; font: inherit; font-size: 13px; cursor: pointer; }
+.text-button:hover { color: #17202d; }
+.message { display: none; padding: 11px 13px; border-radius: 9px; font-size: 12px; line-height: 1.65; }
+.message.error { display: block; color: #b42318; background: #fef3f2; border: 1px solid #fecdca; }
+.message.info { display: block; color: #475467; background: #f8fafc; border: 1px solid #e4e7ec; }
+.security-note { margin: 22px 0 0; color: #98a2b3; font-size: 11px; line-height: 1.7; text-align: center; }
+.loading-panel { display: flex; align-items: center; justify-content: center; gap: 12px; height: 220px; color: #475467; background: #fff; border: 1px solid #e1e5ea; border-radius: 20px; box-shadow: 0 22px 65px rgba(28, 39, 52, .08); }
+.spinner { width: 22px; height: 22px; border: 2px solid #d0d5dd; border-top-color: #e87524; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.version-text { margin: 18px 0 0; color: #98a2b3; font-size: 11px; text-align: center; }
+
+@media (max-width: 1120px) {
+  .login-shell { grid-template-columns: minmax(360px, .9fr) minmax(440px, 1.1fr); }
+  .brand-panel { padding: 52px; }
+  .form-panel { padding: 34px; }
+}

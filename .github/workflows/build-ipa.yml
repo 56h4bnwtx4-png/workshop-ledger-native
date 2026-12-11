@@ -6,16 +6,20 @@ on:
     branches:
       - main
     paths:
-      - "WorkshopLedger/**"
-      - "tools/inject_model_catalog.py"
-      - "project.yml"
+      - "apps/ipad/WorkshopLedger/**"
+      - "apps/ipad/tools/inject_model_catalog.py"
+      - "apps/ipad/project.yml"
       - ".github/workflows/build-ipa.yml"
 
 permissions:
   contents: read
 
 env:
-  APP_VERSION: "1.5.3"
+  APP_VERSION: "1.5.4"
+
+defaults:
+  run:
+    working-directory: apps/ipad
 
 jobs:
   build:
@@ -27,9 +31,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Show Xcode
+        working-directory: .
         run: xcodebuild -version
 
       - name: Install XcodeGen
+        working-directory: .
         run: brew install xcodegen
 
       - name: Inject local model catalog
@@ -103,8 +109,8 @@ jobs:
         with:
           name: WorkshopLedger-v${{ env.APP_VERSION }}-iOS-arm64-unsigned
           path: |
-            WorkshopLedger-v${{ env.APP_VERSION }}-iOS-arm64-unsigned.ipa
-            SHA256SUMS.txt
+            apps/ipad/WorkshopLedger-v${{ env.APP_VERSION }}-iOS-arm64-unsigned.ipa
+            apps/ipad/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Upload build log on failure
@@ -112,5 +118,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xcode-build-log
-          path: build.log
+          path: apps/ipad/build.log
           if-no-files-found: ignore

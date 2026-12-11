@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>段誉的段 · 账号登录</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <div class="login-shell">
+    <aside class="brand-panel">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <p class="brand-kicker">WORKSHOP LEDGER</p>
+      <h1>段誉的段</h1>
+      <p class="brand-subtitle">Windows 只读终端</p>
+      <p class="brand-copy">使用平台管理员分配的独立账号登录。电脑端只查看和导出云端数据，不会上传、修改或删除账目。</p>
+      <div class="brand-points">
+        <span>每天首次成功联网更新只读缓存</span>
+        <span>断网仍可查看和导出上次数据</span>
+        <span>登录令牌加密保存，不保存密码</span>
+      </div>
+      <p class="brand-foot">Windows x64 · 每账号可绑定一台 Windows 终端</p>
+    </aside>
+
+    <main class="form-panel">
+      <div class="form-wrap">
+        <section id="loadingPanel" class="loading-panel">
+          <span class="spinner" aria-hidden="true"></span>
+          <strong>正在检查本机登录状态…</strong>
+        </section>
+
+        <section id="loginPanel" class="auth-panel" hidden>
+          <header class="panel-head">
+            <p class="eyebrow">ACCOUNT LOGIN</p>
+            <h2>登录车间账号</h2>
+            <p>只有登录后才能进入只读账本。首次登录会自动要求修改临时密码。</p>
+          </header>
+
+          <form id="loginForm" class="auth-form">
+            <label class="field">
+              <span>登录账号</span>
+              <input id="username" name="username" type="text" autocomplete="username" required>
+            </label>
+            <label class="field">
+              <span>登录密码</span>
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <div id="loginMessage" class="message" role="status" aria-live="polite"></div>
+            <button id="loginButton" class="primary-button" type="submit">登录只读账本</button>
+          </form>
+
+          <p class="security-note">账号密码只在登录时发送给服务器；本机仅保存加密后的会话令牌。</p>
+        </section>
+
+        <section id="passwordPanel" class="auth-panel" hidden>
+          <header class="panel-head">
+            <p class="eyebrow">PASSWORD UPDATE</p>
+            <h2>首次登录必须修改密码</h2>
+            <p id="passwordAccount" class="account-line"></p>
+            <p>请输入临时密码，并设置至少 10 位的新密码。修改成功后会自动进入账本。</p>
+          </header>
+
+          <form id="passwordForm" class="auth-form">
+            <label class="field">
+              <span>当前临时密码</span>
+              <input id="currentPassword" type="password" autocomplete="current-password" required>
+            </label>
+            <label class="field">
+              <span>新密码（至少 10 位）</span>
+              <input id="newPassword" type="password" autocomplete="new-password" minlength="10" required>
+            </label>
+            <label class="field">
+              <span>再次输入新密码</span>
+              <input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" required>
+            </label>
+            <div id="passwordMessage" class="message" role="status" aria-live="polite"></div>
+            <button id="passwordButton" class="primary-button" type="submit">修改密码并进入</button>
+            <button id="backToLoginButton" class="text-button" type="button">返回登录</button>
+          </form>
+        </section>
+
+        <p id="versionText" class="version-text"></p>
+      </div>
+    </main>
+  </div>
+  <script src="login.js" defer></script>
+</body>
+</html>

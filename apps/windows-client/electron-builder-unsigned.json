@@ -1,0 +1,38 @@
+{
+  "appId": "com.workshop.ledger.windows",
+  "productName": "段誉的段",
+  "asar": true,
+  "files": [
+    "main.js",
+    "preload.js",
+    "cloud-client.js",
+    "renderer/**/*",
+    "!renderer/cloud-backup.js",
+    "!renderer/cloud-config.js"
+  ],
+  "directories": {
+    "output": "../windows-ledger-dist-v1.5.0",
+    "buildResources": "build"
+  },
+  "win": {
+    "target": [
+      "nsis",
+      "portable"
+    ],
+    "signAndEditExecutable": true,
+    "icon": "build/icon.ico",
+    "signExecutable": false
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "段誉的段",
+    "artifactName": "段誉的段-Windows-${version}-${arch}-安装版.${ext}"
+  },
+  "portable": {
+    "artifactName": "段誉的段-Windows-${version}-${arch}-免安装版.${ext}"
+  },
+  "electronDist": "node_modules/electron/dist"
+}
