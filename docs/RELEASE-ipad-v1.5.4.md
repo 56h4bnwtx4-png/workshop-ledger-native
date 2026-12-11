@@ -6,8 +6,8 @@
 - Bundle ID：`com.workshop.ledger.native`
 - 架构：arm64
 - 签名：无签名，供 TrollStore 覆盖安装
-- GitHub Actions：待构建完成后补充
-- IPA SHA-256：待构建完成后补充
+- GitHub Actions：`48793981555`
+- IPA SHA-256：`4d33dcdb1b1be63ae6614814cf58873cda8463a1eaa5bbd3ae3df355abb2f226`
 
 ## 本次改进
 
